@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PrathAI - Digital Assistant</title>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --bg-tertiary: #334155;
+            --accent: #6366f1;
+            --accent-hover: #4f46e5;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border: #334155;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-main);
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Loading / Splash Screen */
+        #loading-screen {
+            position: fixed;
+            inset: 0;
+            background-color: var(--bg-primary);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            transition: opacity 0.5s ease;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid var(--bg-secondary);
+            border-top: 4px solid var(--accent);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .credit-text {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            margin-top: 15px;
+            letter-spacing: 0.5px;
+        }
+
+        .enter-btn {
+            margin-top: 25px;
+            padding: 12px 28px;
+            background-color: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .enter-btn:hover { background-color: var(--accent-hover); }
+
+        /* App Container */
+        #app-container {
+            display: flex;
+            height: 100vh;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+        aside {
+            width: 260px;
+            background-color: var(--bg-secondary);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 16px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 24px;
+        }
+
+        .nav-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex-grow: 1;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 12px;
+            border-radius: 6px;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .nav-item:hover, .nav-item.active {
+            background-color: var(--bg-tertiary);
+            color: var(--text-main);
+        }
+
+        main {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            background-color: var(--bg-primary);
+        }
+
+        header {
+            padding: 16px 24px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .chat-content {
+            flex-grow: 1;
+            padding: 24px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .welcome-card {
+            background: linear-gradient(135deg, var(--bg-secondary), var(--bg-tertiary));
+            padding: 24px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            margin-bottom: 16px;
+        }
+
+        .suggested-prompts {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .prompt-chip {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            padding: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: border-color 0.2s;
+        }
+
+        .prompt-chip:hover { border-color: var(--accent); }
+
+        .message {
+            display: flex;
+            gap: 12px;
+            max-width: 85%;
+        }
+
+        .message.user {
+            align-self: flex-end;
+            flex-direction: row-reverse;
+        }
+
+        .message-bubble {
+            background: var(--bg-secondary);
+            padding: 12px 16px;
+            border-radius: 12px;
+            line-height: 1.5;
+            white-space: pre-wrap;
+        }
+
+        .message.user .message-bubble { background: var(--accent); }
+
+        .input-container {
+            padding: 16px 24px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .input-box {
+            flex-grow: 1;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px 16px;
+            color: var(--text-main);
+            outline: none;
+        }
+
+        .input-box:focus { border-color: var(--accent); }
+
+        .icon-btn {
+            background: var(--accent);
+            border: none;
+            color: white;
+            padding: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Loading Screen -->
+    <div id="loading-screen">
+        <div class="spinner"></div>
+        <h1>PrathAI</h1>
+        <p class="credit-text">Founded by Prathmesh Wankhede</p>
+        <button class="enter-btn" onclick="enterApp()">Start Assistant</button>
+    </div>
+
+    <!-- Main Application UI -->
+    <div id="app-container">
+        <aside>
+            <div class="brand">
+                <i data-lucide="bot"></i>
+                <span>PrathAI</span>
+            </div>
+            <ul class="nav-list">
+                <li class="nav-item active"><i data-lucide="message-square"></i> Chat</li>
+            </ul>
+            <div style="font-size: 0.8rem; color: var(--text-muted); text-align: center; padding-top: 10px;">
+                v1.0 • Founded by Prathmesh W.
+            </div>
+        </aside>
+
+        <main>
+            <header>
+                <h3>PrathAI Hub</h3>
+            </header>
+
+            <div class="chat-content" id="chat-content">
+                <div class="welcome-card">
+                    <h2>Welcome to PrathAI</h2>
+                    <p>💡 <strong>Status:</strong> Connected and ready to assist!</p>
+                    
+                    <div class="suggested-prompts">
+                        <div class="prompt-chip" onclick="usePrompt('Explain Quantum Physics in simple terms')">⚛️ Quantum Physics</div>
+                        <div class="prompt-chip" onclick="usePrompt('Write a Python web scraper script')">💻 Python Script</div>
+                        <div class="prompt-chip" onclick="usePrompt('Draft a professional cover letter for a software developer role')">📝 Cover Letter</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="input-container">
+                <input type="text" id="user-input" class="input-box" placeholder="Ask PrathAI anything..." onkeydown="if(event.key === 'Enter') sendMessage()">
+                <button class="icon-btn" onclick="sendMessage()"><i data-lucide="send"></i></button>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        // REPLACE THIS WITH YOUR FULL API KEY STARTING WITH "AIzaSy..."
+        const geminiApiKey = "YOUR_GEMINI_API_KEY_HERE";
+
+        function enterApp() {
+            const loadingScreen = document.getElementById('loading-screen');
+            const appContainer = document.getElementById('app-container');
+
+            loadingScreen.style.opacity = '0';
+            setTimeout(() => {
+                loadingScreen.style.display = 'none';
+                appContainer.style.opacity = '1';
+            }, 500);
+
+            // Voice Greeting
+            if ('speechSynthesis' in window) {
+                const text = "I am PrathAI your personal AI digital assistant";
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.rate = 1.0;
+                utterance.pitch = 1.0;
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        // Live API Call to Gemini 2.5 Flash
+        async function fetchGeminiResponse(userMessage) {
+            if (!geminiApiKey || geminiApiKey === "YOUR_GEMINI_API_KEY_HERE") {
+                return "Error: Please replace 'YOUR_GEMINI_API_KEY_HERE' in the code with your actual Google API key (starts with 'AIzaSy...').";
+            }
+
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiApiKey}`;
+
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{
+                            parts: [{ text: userMessage }]
+                        }],
+                        systemInstruction: {
+                            parts: [{ text: "You are PrathAI, an advanced AI digital assistant founded by Prathmesh Wankhede. Be helpful, clear, precise, and polite." }]
+                        }
+                    })
+                });
+
+                const data = await response.json();
+                if (data.candidates && data.candidates[0].content.parts[0].text) {
+                    return data.candidates[0].content.parts[0].text;
+                } else if (data.error) {
+                    return `API Error (${data.error.code}): ${data.error.message}`;
+                }
+                return "Sorry, I received an unexpected response format.";
+            } catch (err) {
+                return `Connection Error: ${err.message}`;
+            }
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('user-input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            const chatContent = document.getElementById('chat-content');
+
+            // Display User Message
+            const userMsg = document.createElement('div');
+            userMsg.className = 'message user';
+            userMsg.innerHTML = `<div class="message-bubble">${escapeHtml(text)}</div>`;
+            chatContent.appendChild(userMsg);
+
+            input.value = '';
+            chatContent.scrollTop = chatContent.scrollHeight;
+
+            // Display Loading Bubble
+            const aiMsg = document.createElement('div');
+            aiMsg.className = 'message assistant';
+            aiMsg.innerHTML = `
+                <i data-lucide="bot" style="margin-top: 4px;"></i>
+                <div class="message-bubble" id="temp-ai-bubble">PrathAI is thinking...</div>
+            `;
+            chatContent.appendChild(aiMsg);
+            lucide.createIcons();
+            chatContent.scrollTop = chatContent.scrollHeight;
+
+            // Fetch Real Response
+            const aiResponseText = await fetchGeminiResponse(text);
+            document.getElementById('temp-ai-bubble').textContent = aiResponseText;
+            document.getElementById('temp-ai-bubble').removeAttribute('id');
+
+            chatContent.scrollTop = chatContent.scrollHeight;
+        }
+
+        function usePrompt(promptText) {
+            document.getElementById('user-input').value = promptText;
+            sendMessage();
+        }
+
+        function escapeHtml(text) {
+            return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+    </script>
+</body>
+</html>
